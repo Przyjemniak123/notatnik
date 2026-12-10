@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Text.Json;
+using System.Text;
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -10,7 +11,6 @@ namespace notatnik;
 
 public sealed class Note
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
     public string Title { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
@@ -27,20 +27,15 @@ public partial class MainWindow : Window
 {
     private readonly ObservableCollection<Note> _notes = new();
     private readonly string _notesFilePath;
-    private readonly JsonSerializerOptions _jsonOptions = new()
-    {
-        WriteIndented = true
-    };
+    private static readonly Regex EntryHeaderRegex = new(
+        @"^## (?<date>\d{4}-\d{2}-\d{2} \d{2}:\d{2}) — (?<title>.*)$",
+        RegexOptions.Compiled);
 
     public MainWindow()
     {
         InitializeComponent();
 
-        var appDataDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Notatnik");
-        Directory.CreateDirectory(appDataDirectory);
-        _notesFilePath = Path.Combine(appDataDirectory, "notes.json");
+        _notesFilePath = Path.Combine(Directory.GetCurrentDirectory(), "notatki.md");
 
         NotesList.ItemsSource = _notes;
         LoadNotes();
@@ -56,15 +51,8 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var json = File.ReadAllText(_notesFilePath);
-            var notes = JsonSerializer.Deserialize<List<Note>>(json, _jsonOptions);
-            if (notes is null)
-            {
-                return;
-            }
-
             _notes.Clear();
-            foreach (var note in notes)
+            foreach (var note in ParseNotes(File.ReadAllText(_notesFilePath, Encoding.UTF8)))
             {
                 _notes.Insert(0, note);
             }
@@ -107,11 +95,18 @@ public partial class MainWindow : Window
 
         try
         {
-            await using var stream = File.Create(_notesFilePath);
-            await JsonSerializer.SerializeAsync(
-                stream,
-                new List<Note>(_notes),
-                _jsonOptions);
+            var existingText = File.Exists(_notesFilePath)
+                ? File.ReadAllText(_notesFilePath, Encoding.UTF8).TrimEnd()
+                : string.Empty;
+            var newEntry = FormatNote(note);
+            var fileText = string.IsNullOrEmpty(existingText)
+                ? newEntry
+                : newEntry + Environment.NewLine + Environment.NewLine + existingText;
+
+            await File.WriteAllTextAsync(
+                _notesFilePath,
+                fileText,
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
             TitleTextBox.Clear();
             ContentTextBox.Clear();
@@ -123,6 +118,56 @@ public partial class MainWindow : Window
         {
             _notes.Remove(note);
             StatusText.Text = $"Nie udało się zapisać notatki: {ex.Message}";
+        }
+    }
+
+    private static string FormatNote(Note note)
+    {
+        var timestamp = note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+        return $"## {timestamp} — {note.Title}{Environment.NewLine}{note.Content}";
+    }
+
+    private static IEnumerable<Note> ParseNotes(string markdown)
+    {
+        var lines = Regex.Split(markdown.Replace("\r\n", "\n").Replace('\r', '\n'), "\n");
+        for (var i = 0; i < lines.Length;)
+        {
+            var headerMatch = EntryHeaderRegex.Match(lines[i]);
+            if (!headerMatch.Success)
+            {
+                i++;
+                continue;
+            }
+
+            var contentLines = new List<string>();
+            i++;
+            while (i < lines.Length)
+            {
+                if (EntryHeaderRegex.IsMatch(lines[i]))
+                {
+                    break;
+                }
+
+                contentLines.Add(lines[i]);
+                i++;
+            }
+
+            if (DateTimeOffset.TryParseExact(
+                    headerMatch.Groups["date"].Value,
+                    "yyyy-MM-dd HH:mm",
+                    null,
+                    System.Globalization.DateTimeStyles.AssumeLocal,
+                    out var createdAt))
+            {
+                var content = string.Join("\n", contentLines)
+                    .TrimEnd();
+                yield return new Note
+                {
+                    Title = headerMatch.Groups["title"].Value,
+                    Content = content,
+                    CreatedAt = createdAt
+                };
+            }
         }
     }
 
