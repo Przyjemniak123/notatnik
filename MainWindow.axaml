@@ -2,8 +2,125 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:notatnik"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="notatnik.MainWindow"
-        Title="notatnik">
-    Welcome to Avalonia!
+        Title="Notatnik"
+        Width="900"
+        Height="600"
+        MinWidth="700"
+        MinHeight="480"
+        Background="#F4F6F8">
+
+    <Window.Styles>
+        <Style Selector="TextBox.editor">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D7DEE8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+        <Style Selector="Button.save">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="18,10"/>
+        </Style>
+        <Style Selector="Button.save:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1D4ED8"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="320,*" Margin="24">
+        <Border Grid.Column="0"
+                Background="White"
+                CornerRadius="12"
+                BorderBrush="#E1E7EF"
+                BorderThickness="1"
+                Padding="16"
+                Margin="0,0,12,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top"
+                           Text="Zapisane notatki"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Margin="4,2,4,12"/>
+                <ListBox x:Name="NotesList"
+                         SelectionChanged="NotesList_SelectionChanged"
+                         Background="Transparent"
+                         BorderThickness="0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:Note">
+                            <Border Padding="10,8"
+                                    Margin="0,2"
+                                    CornerRadius="7">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="{Binding Title}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Preview}"
+                                               Foreground="#697586"
+                                               FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxLines="1"/>
+                                    <TextBlock Text="{Binding CreatedAtText}"
+                                               Foreground="#98A2B3"
+                                               FontSize="11"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Column="1"
+                Background="White"
+                CornerRadius="12"
+                BorderBrush="#E1E7EF"
+                BorderThickness="1"
+                Padding="24"
+                Margin="12,0,0,0">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <TextBlock Grid.Row="0"
+                           Text="Nowa notatka"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,18"/>
+
+                <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,14">
+                    <TextBlock Text="Tytuł" FontWeight="Medium"/>
+                    <TextBox x:Name="TitleTextBox"
+                             Classes="editor"
+                             PlaceholderText="Wpisz tytuł"
+                             MaxLength="200"/>
+                </StackPanel>
+
+                <DockPanel Grid.Row="2">
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Treść"
+                               FontWeight="Medium"
+                               Margin="0,0,0,8"/>
+                    <TextBox x:Name="ContentTextBox"
+                             Classes="editor"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             PlaceholderText="Wpisz treść notatki..."
+                             VerticalAlignment="Stretch"/>
+                </DockPanel>
+
+                <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+                    <TextBlock x:Name="StatusText"
+                               Grid.Column="0"
+                               VerticalAlignment="Center"
+                               Foreground="#697586"/>
+                    <Button Grid.Column="1"
+                            Classes="save"
+                            Content="Zapisz notatkę"
+                            Click="SaveButton_Click"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>
