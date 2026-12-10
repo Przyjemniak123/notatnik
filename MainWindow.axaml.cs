@@ -35,10 +35,27 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        _notesFilePath = Path.Combine(Directory.GetCurrentDirectory(), "notatki.md");
+        _notesFilePath = Path.Combine(FindProjectDirectory(), "notatki.md");
 
         NotesList.ItemsSource = _notes;
         LoadNotes();
+    }
+
+    private static string FindProjectDirectory()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "notatnik.csproj")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        return Directory.GetCurrentDirectory();
     }
 
     private void LoadNotes()
@@ -54,7 +71,7 @@ public partial class MainWindow : Window
             _notes.Clear();
             foreach (var note in ParseNotes(File.ReadAllText(_notesFilePath, Encoding.UTF8)))
             {
-                _notes.Insert(0, note);
+                _notes.Add(note);
             }
 
             StatusText.Text = $"Zapisano {_notes.Count} notatek";

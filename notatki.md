@@ -1,11 +1,6 @@
-## 2026-12-10 10:12 — Zakupy
-Pringels
-Plyn do naczyn
-Rekawiczki
-Latarka
+## 2026-09-08 14:32 — Zakupy
+mleko
+chleb
 
-## 2026-12-10 10:12 — Zakupy
-Pringels
-Plyn do naczyn
-Rekawiczki
-Latarka
+## 2026-09-07 09:15 — Pomysł na projekt
+minutnik z historią sesji
